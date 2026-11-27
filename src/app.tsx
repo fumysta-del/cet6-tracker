@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import type { Session as AuthSession } from '@supabase/supabase-js'
 import type { Card, Event, EventInput, Materials, Module, Settings, Shortcut, State, Targets } from './model.ts'
 import { buckets, buildPlan, derive, emptyPlan, essaySteps, grades, moduleKey, planIds, presetLabels, schedule, studyDay, targets } from './model.ts'
-import { append, cacheMaterials, cloud, getMaterials, importMaterials, localEvents, pullMaterials, sync, uploadMaterials } from './storage.ts'
+import { append, cacheMaterials, cloud, getMaterials, importMaterials, localEvents, mergeLocalWorkspace, pullMaterials, sync, uploadMaterials } from './storage.ts'
 import { download, Library, ReviewSession, shortcutLabels, showKey } from './vocab.tsx'
 import type { Session } from './vocab.tsx'
 import { moduleTitles, WritingPanel } from './writing.tsx'
@@ -293,7 +293,8 @@ function Tracker({ auth }: { auth: AuthSession | null }) {
       {readyToUse && page === 'history' && <History state={state} cards={cardById} wrong={wrong} start={start} />}
       {page === 'settings' && <SettingsPage auth={auth} state={state} events={events} ready={ready} save={save} status={syncStatus}
         lastSync={lastSync} retry={synchronize} mwKey={mwKey} setMwKey={setMwKey} fetchMaterials={loadPrivate}
-        importFiles={install} materialStatus={materialStatus} hasCache={hasCache || !!materials} busy={busy} />}
+        importFiles={install} materialStatus={materialStatus} hasCache={hasCache || !!materials} busy={busy}
+        mergeLocal={async () => { const count = await mergeLocalWorkspace(scope); await refresh(); void synchronize(); return count }} />}
     </main>
   </>
 }
@@ -322,10 +323,11 @@ function History({ state, cards, wrong, start }: {
   </>
 }
 
-function SettingsPage({ auth, state, events, ready, save, status, lastSync, retry, mwKey, setMwKey, fetchMaterials, importFiles, materialStatus, hasCache, busy }: {
+function SettingsPage({ auth, state, events, ready, save, status, lastSync, retry, mwKey, setMwKey, fetchMaterials, importFiles, materialStatus, hasCache, busy, mergeLocal }: {
   auth: AuthSession | null; state: State; events: Event[]; ready: boolean; save: (event: EventInput) => Promise<void>
   status: string; lastSync: string; retry: () => Promise<void>; mwKey: string; setMwKey: (key: string) => void
   fetchMaterials: () => Promise<void>; importFiles: (files: FileList) => Promise<void>; materialStatus: string; hasCache: boolean; busy: boolean
+  mergeLocal: () => Promise<number>
 }) {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -373,6 +375,15 @@ function SettingsPage({ auth, state, events, ready, save, status, lastSync, retr
         <p>{auth.user.email} · {status}</p>
         {lastSync && <p>最后同步 {new Date(lastSync).toLocaleString('zh-CN', { timeZone: state.settings.timezone })}</p>}
         <div className="actions"><button onClick={() => void retry()}>立即同步</button><button onClick={async () => { const result = await cloud!.auth.signOut({ scope: 'local' }); if (result.error) setMessage('退出登录失败，请重试。') }}>退出登录</button></div>
+        <details><summary>合并此浏览器的本地记录</summary>
+          <p>将未登录时的学习记录合并到当前账号，重复合并会跳过已有记录。</p>
+          <button disabled={!ready || accountBusy} onClick={async () => {
+            setAccountBusy(true)
+            try { setMessage('已合并 ' + await mergeLocal() + ' 条本地记录。') }
+            catch { setMessage('本地合并失败，请重试。') }
+            finally { setAccountBusy(false) }
+          }}>合并到当前账号</button>
+        </details>
       </> : cloud ? <form onSubmit={e => { e.preventDefault(); void login() }}>
         <p>使用管理员预先创建的个人账号登录。登录前的记录保存在此浏览器的本地工作区。</p>
         <div className="fields"><label>邮箱<input required type="email" autoComplete="username" value={email} onChange={e => setEmail(e.target.value)} /></label>

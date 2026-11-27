@@ -7,7 +7,7 @@ create table public.cet6_events (
     jsonb_typeof(payload) = 'object'
     and coalesce(payload->>'id', '') = event_id
     and coalesce(payload->>'type', '') in ('review', 'plan', 'extra', 'module', 'settings', 'custom')
-    and jsonb_typeof(payload->'at') = 'string'
+    and coalesce(jsonb_typeof(payload->'at'), '') = 'string'
     and octet_length(payload::text) <= 100000
   ),
   received_at timestamptz not null default now(),

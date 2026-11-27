@@ -8,7 +8,7 @@
 2. 同时选择压缩包里的 `cet6.json` 和 `writing_additions.json`。两份原始文件也在本机的 `private-materials/`。
 3. 从「今日学习」开始，或在打印中心选择日期和版式后生成预览。选择「独立参考答案」会沿用同一试卷的题序。系统打印对话框可另存 PDF。
 
-本地模式通过 IndexedDB 保存题库与记录。浏览器清理站点数据会清除本地记录，可在设置导出 JSON 备份。云端工作区与本地工作区分别存储。旧版 `study.html` 的复习记录需要原浏览器导出才能迁移。
+本地模式通过 IndexedDB 保存题库与记录。浏览器清理站点数据会清除本地记录，可在设置导出 JSON 备份。开通同步后，可从设置将本浏览器在未登录时记录的进度合并到当前账号。旧版 `study.html` 的复习记录需要原浏览器导出才能迁移。
 
 ## 启用跨设备同步
 
@@ -24,5 +24,7 @@
 ## 验证命令
 
 `npm test` 运行日程、复习和合并逻辑测试。将原始包在本地解压到 `private-materials/` 后，可运行 `npm run verify:materials` 核对 ID、数量、双语内容和题源。用 `npm run build` 和 `npm run verify:dist` 检查生产构建。
+
+浏览器验收脚本通过 `CET6_PLAYWRIGHT_PACKAGE` 读取本机 Playwright，`CET6_CHROMIUM` 可指定 Chromium。同步脚本用 `VITE_SUPABASE_URL=https://cet6-test.invalid` 和测试用 Publishable Key 构建到 `test-results/cloud-dist`，再运行 `node tests/cloud-browser.mjs`。本地 RLS 验证可用 `CET6_PGLITE_PACKAGE` 指向本机 PGlite 后执行 `node tests/rls.mjs`。
 
 资料仅供个人复习。原始培训资料及其衍生文件须保存在私人账户下。`private-materials/`、`.env.local` 和生成的测试打印件均不纳入公开仓库。

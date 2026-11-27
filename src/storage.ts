@@ -62,6 +62,28 @@ export async function append(scope: string, input: EventInput) {
   } else await saveRows(scope, [row])
 }
 
+export async function mergeLocalWorkspace(scope: string) {
+  const local = await localEvents('local')
+  const connection = await database()
+  let added = 0
+  await new Promise<void>((resolve, reject) => {
+    const transaction = connection.transaction('events', 'readwrite')
+    const store = transaction.objectStore('events')
+    for (const { event } of local) {
+      const check = store.getKey([scope, event.id])
+      check.onsuccess = () => {
+        if (check.result !== undefined) return
+        store.add({ scope, event, pending: true })
+        added++
+      }
+    }
+    transaction.oncomplete = () => resolve()
+    transaction.onabort = () => reject(transaction.error)
+    transaction.onerror = () => reject(transaction.error)
+  })
+  return added
+}
+
 let syncTail = Promise.resolve()
 export function sync(scope: string) {
   const work = syncTail.then(() => syncAccount(scope))
