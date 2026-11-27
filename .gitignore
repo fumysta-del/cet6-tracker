@@ -1,0 +1,9 @@
+node_modules/
+dist/
+private-materials/
+*.zip
+.env*
+!.env.example
+.playwright-cli/
+test-results/
+supabase/.temp/
